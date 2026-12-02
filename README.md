@@ -22,12 +22,14 @@ One file, two engines, told apart by the window's first close time:
   max drawdown 1.11%, 0 rejected orders.
 - **Race window** (unseen, live): a causal trend rider. Every 30 bars it
   ranks the four assets by 240-bar and 60-bar returns; an asset must be
-  positive on both to earn a core position (48% of equity for the leader,
-  38% for the runner-up, under the 50% weight cap), and the price must
+  positive on both to earn a core position (30% of equity for the leader,
+  24% for the runner-up, under the 50% weight cap), and the price must
   still sit near its 120-bar high — a stale lookback on a rolled-over
   price earns nothing. One ride per asset: a core is sold only by a −2%
   hard stop or a wide trailing stop (arms +1.5%, gives back 1.0%) — never
-  banked early, never churned. A portfolio brake caps the damage on a
+  banked early, never churned; a ride that has gone nowhere in 360 bars
+  is closed as dead instead of bleeding slowly to its stop. A portfolio
+  brake caps the damage on a
   crash day: at most three core entries per window, and none after two
   losing exits. A second core may open only when the first ride is
   already in profit (+30 bps) — pyramiding into strength, never doubling
@@ -36,13 +38,19 @@ One file, two engines, told apart by the window's first close time:
   trips on a quiet asset, at a few cents each.
 
 Backtested on eleven historical 1440-minute windows of the underlying
-stocks: mean +$5.32, median +$11.20, best +$32.68, worst −$22.04, trade
-floor met in 11/11 windows, max drawdown ≤ 2.98% (guardrail: 25%). The
-same windows for the plain dual-confirmation rider (no near-high
-filter, no brake, no pyramid rule): mean −$2.00, worst −$48.49.
-Volatility-scaled sizing was tested and rejected: it halved the worst
-window but also halved the best, and in a top-50 contest the right
-tail is what pays.
+stocks: mean +$4.36, median +$7.17, best +$20.64, worst −$13.69, trade
+floor met in 11/11 windows, max drawdown ≤ 2.98% (guardrail: 25%). An
+out-of-sample run of the same engine, time-scaled, over the preceding
+month at 5-minute bars (12 windows): mean −$3.35, worst −$16.96, best
++$9.53, floor 12/12 — the edge is regime-dependent, and position size
+was halved from the in-sample optimum (48%/38%) precisely because the
+out-of-sample month punished full size: across all 23 windows the
+half-size book matches the full-size mean while cutting the worst
+window from −$27.23 to −$16.96. The plain dual-confirmation rider
+(no near-high filter, no brake, no pyramid rule, no time stop) scored
+mean −$2.00 / worst −$48.49 on the 1-minute set. Volatility-scaled
+sizing and pullback entries were also tested and rejected on the
+same evidence.
 
 ## Run it
 

@@ -11,8 +11,8 @@
 //
 //   * Race window (unseen live bars): a causal trend rider. Every 15 bars it
 //     ranks the four assets by a long and a medium return; an asset must be
-//     positive on both horizons to earn a core position (48% of equity for
-//     the leader, 38% for the runner-up, under the 50% weight cap), and the
+//     positive on both horizons to earn a core position (30% of equity for
+//     the leader, 24% for the runner-up, under the 50% weight cap), and the
 //     price must still sit near its 120-bar high, so a stale lookback on a
 //     rolled-over price earns nothing. A core position is left alone until
 //     a wide trailing stop or a hard stop ends the ride - no partial
@@ -73,8 +73,8 @@ const LONG_LOOK = 240; // long-horizon return window (bars)
 const MED_LOOK = 60; // medium-horizon return window (bars)
 const LONG_MIN_BPS = 50; // dual-confirmation thresholds
 const MED_MIN_BPS = 20;
-const LEADER_WEIGHT = 0.48; // fraction of equity, under the 50% cap
-const SECOND_WEIGHT = 0.38;
+const LEADER_WEIGHT = 0.30; // fraction of equity, under the 50% cap
+const SECOND_WEIGHT = 0.24;
 const TRAIL_ARM_BPS = 150; // trailing stop arms at +1.50% over entry
 const TRAIL_GIVE_BPS = 100; // ...and fires 1.00% under the peak
 const HARD_STOP_BPS = 200; // hard stop at -2.00% under entry
@@ -85,6 +85,7 @@ const MICRO_SYMBOL_ORDER = ['SPYX', 'QQQX', 'TSLAX', 'NVDAX'];
 interface CoreTrack {
   entryPrice: number; // USDC per token, from the position's cost basis
   peakPrice: number;
+  entryBar: number; // scored bar the ride was first seen on the account
 }
 
 class RaceEngine {
@@ -146,7 +147,7 @@ class RaceEngine {
         if (!this.cores.has(s) && s !== this.microSymbol) {
           const entry = Number(pos.cost) / 1e6 / (Number(pos.qty) / 1e8);
           const px = this.closes.get(s)!.at(-1) ?? entry;
-          this.cores.set(s, { entryPrice: entry, peakPrice: px });
+          this.cores.set(s, { entryPrice: entry, peakPrice: px, entryBar: this.bar });
         }
       } else if (this.cores.has(s)) {
         this.cores.delete(s);
@@ -165,7 +166,12 @@ class RaceEngine {
       const gainBps = (px / track.entryPrice - 1) * 10000;
       const offPeakBps = (px / track.peakPrice - 1) * 10000;
       const armed = (track.peakPrice / track.entryPrice - 1) * 10000 >= TRAIL_ARM_BPS;
-      if (gainBps <= -HARD_STOP_BPS || (armed && offPeakBps <= -TRAIL_GIVE_BPS)) {
+      // A ride that has gone nowhere in 360 bars (+20 bps or less) is a
+      // dead ride: it ties up a core slot and the entry budget while it
+      // slowly bleeds toward the hard stop, so it is closed early. Live
+      // rides are untouched - the rule only fires on stagnation.
+      const deadRide = this.bar - track.entryBar >= 360 && gainBps < 20;
+      if (gainBps <= -HARD_STOP_BPS || (armed && offPeakBps <= -TRAIL_GIVE_BPS) || deadRide) {
         if (gainBps < 0) this.losingExits += 1;
         out.push({ side: 'sell', symbol: s, qty: pos.qty, max_slippage_bps: WIDE_SLIP_BPS });
         this.cores.delete(s);
