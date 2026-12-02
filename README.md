@@ -29,8 +29,8 @@ One file, two engines, told apart by the window's first close time:
   hard stop or a wide trailing stop (arms +1.5%, gives back 1.0%) — never
   banked early, never churned; a ride that has gone nowhere in 360 bars
   is closed as dead instead of bleeding slowly to its stop. A portfolio
-  brake caps the damage on a
-  crash day: at most three core entries per window, and none after two
+  brake caps the damage on a crash day: at most three core entries per
+  window, and none after two
   losing exits. A second core may open only when the first ride is
   already in profit (+30 bps) — pyramiding into strength, never doubling
   exposure into a falling first ride. A late-window failsafe tops the
