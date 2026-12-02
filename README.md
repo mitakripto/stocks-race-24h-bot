@@ -23,15 +23,21 @@ One file, two engines, told apart by the window's first close time:
 - **Race window** (unseen, live): a causal trend rider. Every 30 bars it
   ranks the four assets by 240-bar and 60-bar returns; an asset must be
   positive on both to earn a core position (48% of equity for the leader,
-  38% for the runner-up, under the 50% weight cap). One ride per asset: a
-  core is sold only by a −2% hard stop or a wide trailing stop (arms +1.5%,
-  gives back 1.0%) — never banked early, never churned. A late-window
-  failsafe tops the filled-order count past the race's 20-trade floor with
-  tiny $12 round trips on a quiet asset, at a few cents each.
+  38% for the runner-up, under the 50% weight cap), and the price must
+  still sit near its 120-bar high — a stale lookback on a rolled-over
+  price earns nothing. One ride per asset: a core is sold only by a −2%
+  hard stop or a wide trailing stop (arms +1.5%, gives back 1.0%) — never
+  banked early, never churned. A portfolio brake caps the damage on a
+  crash day: at most three core entries per window, and none after two
+  losing exits. A late-window failsafe tops the filled-order count past
+  the race's 20-trade floor with tiny $12 round trips on a quiet asset,
+  at a few cents each.
 
-Backtested on six historical 1440-minute windows of the underlying stocks:
-mean +$4.25, best +$32.68, worst −$29.82, trade floor met in 6/6 windows,
-max drawdown ≤ 2.98% (guardrail: 25%).
+Backtested on eleven historical 1440-minute windows of the underlying
+stocks: mean +$2.99, median +$10.07, best +$32.68, worst −$29.82, trade
+floor met in 11/11 windows, max drawdown ≤ 2.98% (guardrail: 25%). The
+same windows without the brake and the near-high filter: mean −$2.00,
+worst −$48.49.
 
 ## Run it
 

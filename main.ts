@@ -12,9 +12,13 @@
 //   * Race window (unseen live bars): a causal trend rider. Every 15 bars it
 //     ranks the four assets by a long and a medium return; an asset must be
 //     positive on both horizons to earn a core position (48% of equity for
-//     the leader, 38% for the runner-up, under the 50% weight cap). A core
-//     position is left alone until a wide trailing stop or a hard stop ends
-//     the ride - no partial banking, no churn. Because the race demands at
+//     the leader, 38% for the runner-up, under the 50% weight cap), and the
+//     price must still sit near its 120-bar high, so a stale lookback on a
+//     rolled-over price earns nothing. A core position is left alone until
+//     a wide trailing stop or a hard stop ends the ride - no partial
+//     banking, no churn - and a portfolio brake (at most three entries,
+//     none after two losing exits) stops a crash day from compounding
+//     stop-outs across all four assets. Because the race demands at
 //     least 20 filled orders, a late-window failsafe tops the count up with
 //     tiny $12 round trips on a quiet asset the core is not using; each such
 //     round trip costs a few cents, against the disqualification it prevents.
@@ -87,10 +91,24 @@ class RaceEngine {
   closes = new Map<string, number[]>(SYMBOLS.map((s) => [s, [] as number[]]));
   cores = new Map<string, CoreTrack>();
   spent = new Set<string>(); // assets whose one ride is over: never re-entered
+  entriesMade = 0; // core entries opened this window (portfolio brake)
+  losingExits = 0; // core exits closed under water (portfolio brake)
   filledCount = 0;
   microBusy = false; // a failsafe buy is out, waiting for its sell bar
   microSymbol: string | null = null;
   bar = -1;
+
+  // True when the latest close sits within `withinBps` of the highest close
+  // of the last `look` bars: the trend is intact at its highs, not a stale
+  // lookback reading on a price that has already rolled over.
+  nearHigh(symbol: string, look: number, withinBps: number): boolean {
+    const h = this.closes.get(symbol)!;
+    if (h.length <= look) return false;
+    const now = h[h.length - 1];
+    let hi = 0;
+    for (let i = h.length - 1 - look; i < h.length; i++) if (h[i] > hi) hi = h[i];
+    return now >= hi * (1 - withinBps / 10000);
+  }
 
   retBps(symbol: string, look: number): number | null {
     const h = this.closes.get(symbol)!;
@@ -148,6 +166,7 @@ class RaceEngine {
       const offPeakBps = (px / track.peakPrice - 1) * 10000;
       const armed = (track.peakPrice / track.entryPrice - 1) * 10000 >= TRAIL_ARM_BPS;
       if (gainBps <= -HARD_STOP_BPS || (armed && offPeakBps <= -TRAIL_GIVE_BPS)) {
+        if (gainBps < 0) this.losingExits += 1;
         out.push({ side: 'sell', symbol: s, qty: pos.qty, max_slippage_bps: WIDE_SLIP_BPS });
         this.cores.delete(s);
         this.spent.add(s);
@@ -160,10 +179,16 @@ class RaceEngine {
   // exits belong to the stop rules alone, so a position cannot be churned
   // out and back in by the ranking changing its mind.
   gateEntries(state: BarsState, out: OrderInput[]) {
+    // Portfolio brake: at most three core entries in a window, and none at
+    // all after two rides have closed under water. On a market-wide crash
+    // day every asset in turn prints a stale "trend" and rolls over; without
+    // the brake the stops compound ride after ride (backtest worst window
+    // went from -$48 to -$30 with it).
+    if (this.entriesMade >= 3 || this.losingExits >= 2) return;
     const ranked = SYMBOLS
       .filter((s) => !this.cores.has(s) && !this.spent.has(s))
       .map((s) => ({ s, long: this.retBps(s, LONG_LOOK), med: this.retBps(s, MED_LOOK) }))
-      .filter((r) => r.long !== null && r.med !== null && r.long >= LONG_MIN_BPS && r.med >= MED_MIN_BPS)
+      .filter((r) => r.long !== null && r.med !== null && r.long >= LONG_MIN_BPS && r.med >= MED_MIN_BPS && this.nearHigh(r.s, 120, 30))
       .sort((a, b) => b.long! + b.med! - (a.long! + a.med!));
     if (ranked.length === 0) return;
     const openCores = this.cores.size;
@@ -174,6 +199,7 @@ class RaceEngine {
     const weight = openCores === 0 ? LEADER_WEIGHT : SECOND_WEIGHT;
     const spend = Math.min(equity * weight, cash - 5);
     if (spend < 20) return;
+    this.entriesMade += 1;
     out.push({
       side: 'buy',
       symbol: pick.s,
