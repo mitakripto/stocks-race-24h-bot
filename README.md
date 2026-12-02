@@ -1,8 +1,9 @@
 # One-Ride xStocks — dual-mode race bot
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-stocks--race--24h-blue)](https://make.fun/bounty/stocks-race-24h-20261202-0400)
+[![make.fun · stocks-race-24h-20261202-0400](https://make.fun/badge/stocks-race-24h-20261202-0400.svg)](https://make.fun/bounty/stocks-race-24h-20261202-0400?utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400)
+[![rank](https://make.fun/badge/stocks-race-24h-20261202-0400/mitakripto/stocks-race-24h-bot/rank.svg)](https://make.fun/bounty/stocks-race-24h-20261202-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400)
+[![reward](https://make.fun/badge/stocks-race-24h-20261202-0400/mitakripto/stocks-race-24h-bot/reward.svg)](https://make.fun/bounty/stocks-race-24h-20261202-0400?utm_source=github&utm_medium=readme&utm_campaign=stocks-race-24h-20261202-0400)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Node 22](https://img.shields.io/badge/node-22-brightgreen)](https://nodejs.org)
 
 Entry for the make.fun bounty **"Race a tokenized stock trading bot live for
 24 hours"** (`stocks-race-24h-20261202-0400`): a `bars-replay/v1` bot trading
