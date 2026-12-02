@@ -29,15 +29,20 @@ One file, two engines, told apart by the window's first close time:
   hard stop or a wide trailing stop (arms +1.5%, gives back 1.0%) — never
   banked early, never churned. A portfolio brake caps the damage on a
   crash day: at most three core entries per window, and none after two
-  losing exits. A late-window failsafe tops the filled-order count past
-  the race's 20-trade floor with tiny $12 round trips on a quiet asset,
-  at a few cents each.
+  losing exits. A second core may open only when the first ride is
+  already in profit (+30 bps) — pyramiding into strength, never doubling
+  exposure into a falling first ride. A late-window failsafe tops the
+  filled-order count past the race's 20-trade floor with tiny $12 round
+  trips on a quiet asset, at a few cents each.
 
 Backtested on eleven historical 1440-minute windows of the underlying
-stocks: mean +$2.99, median +$10.07, best +$32.68, worst −$29.82, trade
+stocks: mean +$5.32, median +$11.20, best +$32.68, worst −$22.04, trade
 floor met in 11/11 windows, max drawdown ≤ 2.98% (guardrail: 25%). The
-same windows without the brake and the near-high filter: mean −$2.00,
-worst −$48.49.
+same windows for the plain dual-confirmation rider (no near-high
+filter, no brake, no pyramid rule): mean −$2.00, worst −$48.49.
+Volatility-scaled sizing was tested and rejected: it halved the worst
+window but also halved the best, and in a top-50 contest the right
+tail is what pays.
 
 ## Run it
 

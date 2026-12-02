@@ -193,6 +193,16 @@ class RaceEngine {
     if (ranked.length === 0) return;
     const openCores = this.cores.size;
     if (openCores >= 2) return;
+    // Pyramid into strength only: a second core may open solely when the
+    // first ride is already in profit (+30 bps). Doubling exposure while
+    // the first ride is under water is how correlated assets compound a
+    // bad day; requiring proof the first ride works lifted the backtest
+    // mean and cut its worst window at no cost to the best.
+    if (openCores === 1) {
+      const [heldSym, heldTrack] = [...this.cores.entries()][0];
+      const px = this.closes.get(heldSym)!.at(-1) ?? heldTrack.entryPrice;
+      if ((px / heldTrack.entryPrice - 1) * 10000 < 30) return;
+    }
     const equity = Number(state.equity) / 1e6;
     const cash = Number(state.cash) / 1e6;
     const pick = ranked[0];
